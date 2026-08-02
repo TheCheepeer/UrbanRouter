@@ -73,6 +73,12 @@ export function ContextMenu({ x, y, type, targetId, isSharp, onClose, onAction }
           >
             Adicionar Âncora
           </button>
+          <button 
+            onClick={() => onAction('add_vertex', targetId)} 
+            className="w-full text-left px-4 py-2 hover:bg-gray-700 text-blue-400 transition-colors"
+          >
+            Adicionar Estação
+          </button>
           {!isSharp ? (
             <button 
               onClick={() => onAction('make_sharp', targetId)} 

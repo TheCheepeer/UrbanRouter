@@ -30,7 +30,22 @@ export async function getRouteBetweenPoints(start: Point, end: Point): Promise<[
         }
         
         // A geometria é um GeoJSON LineString (array de [lng, lat])
-        return data.routes[0].geometry.coordinates;
+        const coords: [number, number][] = data.routes[0].geometry.coordinates;
+        
+        if (coords.length > 0) {
+            const firstCoord = coords[0];
+            const lastCoord = coords[coords.length - 1];
+            
+            // Injeta o ponto inicial exato se o OSRM tiver começado um pouco distante (snap)
+            if (Math.abs(firstCoord[0] - start.lng) > 0.00001 || Math.abs(firstCoord[1] - start.lat) > 0.00001) {
+                coords.unshift([start.lng, start.lat]);
+            }
+            // Injeta o ponto final exato se o OSRM tiver terminado um pouco distante
+            if (Math.abs(lastCoord[0] - end.lng) > 0.00001 || Math.abs(lastCoord[1] - end.lat) > 0.00001) {
+                coords.push([end.lng, end.lat]);
+            }
+        }
+        return coords;
     } catch (error) {
         console.error("Erro ao conectar no OSRM:", error);
         return [[start.lng, start.lat], [end.lng, end.lat]];

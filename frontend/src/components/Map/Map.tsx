@@ -30,6 +30,7 @@ export default function CollaborativeMap() {
   const [isCreatingMode, setIsCreatingMode] = useState(false);
   const [activeTool, setActiveTool] = useState<ToolMode>('cursor');
   const [snapToRoad, setSnapToRoad] = useState(false);
+  const [lineColor, setLineColor] = useState('#3b82f6');
   
   const [direction, setDirection] = useState<'ida' | 'volta'>('ida');
   const [sameReturnRoute, setSameReturnRoute] = useState(true);
@@ -62,6 +63,11 @@ export default function CollaborativeMap() {
     setNodesIda(newIda);
     setNodesVolta(newVolta);
   }, [historyIndex]);
+
+  const onUpdateStationName = useCallback((dir: 'ida' | 'volta', id: string, name: string) => {
+    const setNodes = dir === 'ida' ? setNodesIda : setNodesVolta;
+    setNodes(prev => prev.map(n => n.id === id ? { ...n, name } : n));
+  }, []);
 
   const onUndo = useCallback(() => {
     if (historyIndex > 0) {
@@ -304,14 +310,14 @@ export default function CollaborativeMap() {
     }
   }, [isCreatingMode]);
 
-  const onMarkerContextMenu = (e: any, node: RouteNode) => {
-    e.originalEvent.preventDefault();
-    e.originalEvent.stopPropagation();
+  const onMarkerContextMenu = (e: React.MouseEvent, node: RouteNode) => {
+    e.preventDefault();
+    e.stopPropagation();
     
     setContextMenu({
         show: true,
-        x: e.originalEvent.clientX,
-        y: e.originalEvent.clientY,
+        x: e.clientX,
+        y: e.clientY,
         type: node.type,
         targetId: node.id
     });
@@ -394,12 +400,12 @@ export default function CollaborativeMap() {
             if (direction === 'ida') pushHistory(newNodes, nodesVolta);
             else pushHistory(nodesIda, newNodes);
         }
-    } else if (action === 'add_anchor' && contextMenu?.lngLat) {
+    } else if ((action === 'add_anchor' || action === 'add_vertex') && contextMenu?.lngLat) {
         const idx = currentNodes.findIndex(n => n.id === targetId);
         if (idx > 0) {
             const newNode: RouteNode = {
                 id: Math.random().toString(36).substr(2, 9),
-                type: 'anchor',
+                type: action === 'add_anchor' ? 'anchor' : 'vertex',
                 lng: contextMenu.lngLat.lng,
                 lat: contextMenu.lngLat.lat,
                 isSharp: currentNodes[idx].isSharp
@@ -489,7 +495,7 @@ export default function CollaborativeMap() {
               id="ida-layer" 
               type="line" 
               paint={{
-                'line-color': '#3b82f6',
+                'line-color': lineColor,
                 'line-width': 6,
                 'line-opacity': direction === 'ida' ? 1 : 0.4
               }} 
@@ -504,7 +510,7 @@ export default function CollaborativeMap() {
               id="volta-layer" 
               type="line" 
               paint={{
-                'line-color': '#10b981',
+                'line-color': lineColor,
                 'line-width': 6,
                 'line-opacity': direction === 'volta' ? 1 : 0.4
               }} 
@@ -513,46 +519,72 @@ export default function CollaborativeMap() {
         )}
 
         {/* Nodes Markers (Ida) */}
-        {nodesIda.map((node) => (
-          <Marker 
-            key={node.id} 
-            longitude={node.lng} 
-            latitude={node.lat} 
-            anchor="center"
-            draggable={activeTool === 'cursor'}
-            onDrag={(e) => handleMarkerDrag(e, node, 'ida')}
-            onDragEnd={(e) => handleMarkerDragEnd(e, node, 'ida')}
-          >
-            <div 
-              onClick={(e) => onMarkerClick(e, node)}
-              onContextMenu={(e) => onMarkerContextMenu(e, node)}
-              className={`rounded-full border-2 border-white shadow-md cursor-pointer ${
-                node.type === 'vertex' ? 'w-5 h-5 bg-blue-600' : 'w-3 h-3 bg-blue-400'
-              } ${direction !== 'ida' && 'opacity-40'} ${activeTool === 'connect' && 'hover:scale-125 transition-transform ring-4 ring-blue-500/50'}`} 
-            />
-          </Marker>
-        ))}
+        {nodesIda.map((node) => {
+          const stIndex = node.type === 'vertex' ? nodesIda.filter(n => n.type === 'vertex').findIndex(n => n.id === node.id) + 1 : 0;
+          return (
+            <Marker 
+              key={node.id} 
+              longitude={node.lng} 
+              latitude={node.lat} 
+              anchor="center"
+              draggable={activeTool === 'cursor'}
+              onDrag={(e) => handleMarkerDrag(e, node, 'ida')}
+              onDragEnd={(e) => handleMarkerDragEnd(e, node, 'ida')}
+            >
+              <div 
+                className="relative group flex flex-col items-center"
+              >
+                <div 
+                  onClick={(e) => onMarkerClick(e, node)}
+                  onContextMenu={(e) => onMarkerContextMenu(e, node)}
+                  className={`rounded-full border-2 border-white shadow-md cursor-pointer ${
+                    node.type === 'vertex' ? 'w-5 h-5' : 'w-3 h-3'
+                  } ${direction !== 'ida' && 'opacity-40'} ${activeTool === 'connect' && 'hover:scale-125 transition-transform ring-4 ring-blue-500/50'}`} 
+                  style={{ backgroundColor: lineColor }}
+                />
+                {node.type === 'vertex' && direction === 'ida' && (
+                  <div className="absolute top-6 whitespace-nowrap bg-gray-900/90 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-lg pointer-events-none border border-gray-700">
+                    {node.name !== undefined ? node.name : `Estação ${stIndex}`}
+                  </div>
+                )}
+              </div>
+            </Marker>
+          );
+        })}
 
         {/* Nodes Markers (Volta) */}
-        {nodesVolta.map((node) => (
-          <Marker 
-            key={node.id} 
-            longitude={node.lng} 
-            latitude={node.lat} 
-            anchor="center"
-            draggable={activeTool === 'cursor'}
-            onDrag={(e) => handleMarkerDrag(e, node, 'volta')}
-            onDragEnd={(e) => handleMarkerDragEnd(e, node, 'volta')}
-          >
-            <div 
-              onClick={(e) => onMarkerClick(e, node)}
-              onContextMenu={(e) => onMarkerContextMenu(e, node)}
-              className={`rounded-full border-2 border-white shadow-md cursor-pointer ${
-                node.type === 'vertex' ? 'w-5 h-5 bg-emerald-600' : 'w-3 h-3 bg-emerald-400'
-              } ${direction !== 'volta' && 'opacity-40'} ${activeTool === 'connect' && 'hover:scale-125 transition-transform ring-4 ring-emerald-500/50'}`} 
-            />
-          </Marker>
-        ))}
+        {nodesVolta.map((node) => {
+          const stIndex = node.type === 'vertex' ? nodesVolta.filter(n => n.type === 'vertex').findIndex(n => n.id === node.id) + 1 : 0;
+          return (
+            <Marker 
+              key={node.id} 
+              longitude={node.lng} 
+              latitude={node.lat} 
+              anchor="center"
+              draggable={activeTool === 'cursor'}
+              onDrag={(e) => handleMarkerDrag(e, node, 'volta')}
+              onDragEnd={(e) => handleMarkerDragEnd(e, node, 'volta')}
+            >
+              <div 
+                className="relative group flex flex-col items-center"
+              >
+                <div 
+                  onClick={(e) => onMarkerClick(e, node)}
+                  onContextMenu={(e) => onMarkerContextMenu(e, node)}
+                  className={`rounded-full border-2 border-white shadow-md cursor-pointer ${
+                    node.type === 'vertex' ? 'w-5 h-5' : 'w-3 h-3'
+                  } ${direction !== 'volta' && 'opacity-40'} ${activeTool === 'connect' && 'hover:scale-125 transition-transform ring-4 ring-emerald-500/50'}`} 
+                  style={{ backgroundColor: lineColor }}
+                />
+                {node.type === 'vertex' && direction === 'volta' && (
+                  <div className="absolute top-6 whitespace-nowrap bg-gray-900/90 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-lg pointer-events-none border border-gray-700">
+                    {node.name !== undefined ? node.name : `Estação ${stIndex}`}
+                  </div>
+                )}
+              </div>
+            </Marker>
+          );
+        })}
       </Map>
 
       {contextMenu?.show && (
@@ -599,6 +631,9 @@ export default function CollaborativeMap() {
             stationsVolta={nodesVolta.filter(n => n.type === 'vertex')}
             onPublish={handlePublish}
             onCancel={handleCancelCreating}
+            onUpdateStationName={onUpdateStationName}
+            lineColor={lineColor}
+            setLineColor={setLineColor}
           />
         </>
       )}
