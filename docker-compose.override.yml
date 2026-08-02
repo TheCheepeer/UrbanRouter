@@ -1,0 +1,42 @@
+services:
+    frontend:
+        build:
+            target: development
+        command: npm run dev -- --host
+        environment:
+            - NODE_ENV=development
+        ports:
+            - "5173:5173"
+        volumes:
+            - ./frontend:/app
+            - /app/node_modules
+
+    api-gateway:
+        build:
+            target: development
+        command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+        environment:
+            - ENVIRONMENT=development
+        ports:
+            - "8000:8000" # Expose for direct Swagger UI access in dev
+        volumes:
+            - ./backend/api-gateway:/app
+
+    topology-service:
+        build:
+            target: development
+        command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload"]
+        environment:
+            - ENVIRONMENT=development
+        ports:
+            - "8001:8001"
+        volumes:
+            - ./backend/topology-service:/app
+
+    db:
+        ports:
+            - "5432:5432" # Expose for local GUI clients
+
+    redis:
+        ports:
+            - "6379:6379"

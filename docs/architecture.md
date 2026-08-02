@@ -6,14 +6,14 @@ UrbanRouter follows a containerized, microservices-oriented architecture using D
 
 ### 1. Nginx Gateway
 - **Role:** Reverse Proxy and API Gateway.
-- **Function:** Routes incoming HTTP traffic to the appropriate container. 
-  - `/` routes to the Frontend Next.js server on port 3000.
+- **Function:** Routes incoming HTTP traffic and WebSockets to the appropriate container. 
+  - `/` routes to the Frontend Vite server on port 5173. Nginx is configured to proxy HTTP `Upgrade` headers for Vite's HMR WebSockets.
   - `/api/` routes to the Backend FastAPI server on port 8000.
 
-### 2. Frontend (Next.js)
+### 2. Frontend (Vite SPA)
 - **Role:** User Interface.
-- **Stack:** Next.js (App Router), React, TypeScript, TailwindCSS.
-- **Function:** Renders the interactive map (MapLibre GL JS) allowing users to visually click and create stations (vertices) and traces (edges).
+- **Stack:** Vite, React, TypeScript, TailwindCSS v4.3.
+- **Function:** Renders the interactive map using MapLibre GL JS (v5). Features include dynamic Dark/Light mode tracking (via `window.matchMedia`), live user geolocation with radar animations, and map click handling for graph logic.
 
 ### 3. Backend (FastAPI)
 - **Role:** Core Business Logic and API.

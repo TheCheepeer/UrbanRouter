@@ -1,0 +1,28 @@
+# --- Core da API ---
+fastapi
+uvicorn[standard]
+pydantic>=2.0
+pydantic-settings
+
+# --- Banco de Dados (Async & Geo) ---
+sqlalchemy[asyncio]
+asyncpg
+psycopg[binary]
+geoalchemy2
+alembic
+redis[hiredis]
+
+# --- Conexão Externa & ETL ---
+httpx
+
+# --- Geoespacial ---
+shapely
+pyproj
+
+# --- Otimização ---
+orjson
+
+# --- Testes ---
+hypothesis
+pytest
+pytest-asyncio

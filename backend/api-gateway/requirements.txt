@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+httpx
+pydantic
+pydantic-settings
+orjson
+websockets>=13.0
+cairosvg
+hypothesis
+python-jose[cryptography]
+redis

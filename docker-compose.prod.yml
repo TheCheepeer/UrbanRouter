@@ -1,0 +1,18 @@
+# Use this file alongside docker-compose.yml for production deployments:
+# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+    frontend:
+        restart: always
+
+    backend:
+        restart: always
+
+    nginx:
+        restart: always
+
+    db:
+        restart: always
+
+    redis:
+        restart: always
